@@ -95,6 +95,9 @@ def load_configs() -> list[AccountConfig]:
     if "accounts" not in config:
         return [load_config()]
 
+    for account in config["accounts"]:
+        _validate_account_config(account)
+
     return config["accounts"]
 
 
@@ -325,9 +328,10 @@ def create_backup(bw: Path, config: AccountConfig) -> None:
             print(f"🌐 {log_prefix} Changing Vaultwarden server...")
             run([str(bw), "logout"], env=env)
             run([str(bw), "config", "server", config["vault_url"]], env=env)
+        else:
+            run([str(bw), "logout"], env=env)
 
         print(f"🔑 {log_prefix} Logging in with API key...")
-        run([str(bw), "logout"], env=env)
         run([str(bw), "login", "--apikey"], env=env)
 
         print(f"🔓 {log_prefix} Unlocking vault...")
@@ -416,6 +420,16 @@ def create_backup(bw: Path, config: AccountConfig) -> None:
         except Exception as exc:  # noqa: BLE001
             print(
                 f"⚠️ {log_prefix} Could not lock vault: {exc}",
+                file=sys.stderr,
+            )
+
+        print(f"🚪 {log_prefix} Logging out...")
+        try:
+            run([str(bw), "logout"], env=env)
+            print(f"✅ {log_prefix} Logged out")
+        except Exception as exc:  # noqa: BLE001
+            print(
+                f"⚠️ {log_prefix} Could not log out: {exc}",
                 file=sys.stderr,
             )
 

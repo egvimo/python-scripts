@@ -175,7 +175,7 @@ def test_prepare_bw_uses_verified_cache(
     assert bw_backup.prepare_bw() == executable
 
 
-def test_create_backup_reuses_authenticated_server(
+def test_create_backup_logs_in_and_out_of_authenticated_server(
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
 ):
@@ -185,8 +185,6 @@ def test_create_backup_reuses_authenticated_server(
         commands.append(command)
         if command[1:] == ["config", "server"]:
             return "https://vault.example.com"
-        if command[1:] == ["status"]:
-            return json.dumps({"status": "locked"})
         if command[1:] == ["list", "organizations"]:
             return json.dumps([{"id": "org-id", "name": "Example / Org"}])
         if command[1:] == ["unlock", "--passwordenv", "BW_MASTER_PASSWORD", "--raw"]:
@@ -227,9 +225,15 @@ def test_create_backup_reuses_authenticated_server(
         },
     )
 
-    assert any(command[1:] == ["logout"] for command in commands)
-    assert any(command[1:] == ["login", "--apikey"] for command in commands)
-    assert any(command[1:] == ["lock"] for command in commands)
+    auth_commands = [
+        command[1:] for command in commands if command[1] in {"login", "lock", "logout"}
+    ]
+    assert auth_commands == [
+        ["logout"],
+        ["login", "--apikey"],
+        ["lock"],
+        ["logout"],
+    ]
     exports = [command for command in commands if command[1] == "export"]
     assert len(exports) == 2
     assert exports[1][exports[1].index("--organizationid") + 1] == "org-id"
