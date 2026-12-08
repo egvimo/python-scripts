@@ -366,7 +366,7 @@ def create_backup(bw: Path, config: AccountConfig) -> None:
 
         BACKUP_DIR.mkdir(parents=True, exist_ok=True)
 
-        timestamp = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")  # noqa: DTZ005
+        timestamp = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
 
         organizations = json.loads(run([str(bw), "list", "organizations"], env=env))
 
